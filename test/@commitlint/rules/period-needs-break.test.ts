@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCommit } from "./build-commit";
+import { buildCommit, parseCommit } from "./build-commit";
 import { periodNeedsBreak } from "#commitlint-rules/period-needs-break";
 
 describe("periodNeedsBreak", () => {
@@ -180,5 +180,21 @@ Third line.`;
     const [valid, msg] = periodNeedsBreak(buildCommit(lines.join("\n")), "always");
     expect(valid).toBe(false);
     expect(msg).toBe(`body lines [${lines.join(" / ")}] must break the line after a period`);
+  });
+
+  it("同じ文字列の違反行をコミットメッセージ全体での行番号で区別します。", () => {
+    const line = "1行目です。2行目も。";
+    const message = `feat: x
+
+${line}
+この行は違反しません。
+
+${line}
+`;
+    const [valid, msg] = periodNeedsBreak(parseCommit(message), "always");
+    expect(valid).toBe(false);
+    expect(msg).toBe(
+      `body lines [line 3: ${line} / line 6: ${line}] must break the line after a period`,
+    );
   });
 });
