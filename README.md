@@ -52,3 +52,14 @@ LFSを使わないリポジトリでは`git lfs`のhookサブコマンドは即�
 なお`git lfs install`が行うもう1つの仕事である`filter.lfs.*`の設定は、
 このリポジトリの管轄外です。
 home-managerでは`programs.git.lfs.enable = true;`を設定してください。
+
+## コンパイルキャッシュ
+
+hooksはGitを操作するたびに起動されるので、
+起動時間を縮めるためにNode.jsの[コンパイルキャッシュ](https://nodejs.org/api/module.html#module-compile-cache)を利用します。
+キャッシュは`$XDG_CACHE_HOME/git-hooks`に保存されます。
+`XDG_CACHE_HOME`が未設定の場合は`~/.cache/git-hooks`です。
+
+キャッシュは削除しても次回の起動時に作り直されます。
+hooksを更新すると古いバージョンのキャッシュは使われなくなるので、
+容量が気になる場合はディレクトリごと削除してください。

@@ -116,26 +116,36 @@
               mkdir -p $out/lib/git-hooks
 
               cp -r dist $out/lib/git-hooks/dist
+              # `"type": "module"`の宣言をフックから辿れる位置に置く。
+              # 宣言が無いとNode.jsは拡張子の無いフックの形式を推測するために、
+              # CommonJSとして読もうとして失敗してからES Modulesとして読み直す。
+              cp package.json $out/lib/git-hooks/package.json
 
               runHook postInstall
             '';
 
+            # フックはGitを操作するたびに起動されるので、起動時間を縮めるためにV8のコンパイルキャッシュを使う。
+            # キャッシュが無いとNode.jsは起動のたびにバンドル全体をパースし直す。
+            # ストアには書き込めないので、利用者ごとのキャッシュディレクトリへ保存させる。
+            # 保存できない環境ではNode.jsがキャッシュを黙って無効にするだけで、フックの動作は変わらない。
             postFixup = ''
               for exec in $out/lib/git-hooks/dist/hooks/commit-msg \
                           $out/lib/git-hooks/dist/hooks/post-checkout \
                           $out/lib/git-hooks/dist/hooks/post-commit \
                           $out/lib/git-hooks/dist/hooks/post-merge \
                           $out/lib/git-hooks/dist/hooks/pre-push; do
-                wrapProgram "$exec" --prefix PATH : ${
-                  lib.makeBinPath (
-                    with pkgs;
-                    [
-                      git
-                      git-lfs
-                      nodejs
-                    ]
-                  )
-                }
+                wrapProgram "$exec" \
+                  --prefix PATH : ${
+                    lib.makeBinPath (
+                      with pkgs;
+                      [
+                        git
+                        git-lfs
+                        nodejs
+                      ]
+                    )
+                  } \
+                  --run 'export NODE_COMPILE_CACHE="''${XDG_CACHE_HOME:-$HOME/.cache}/git-hooks"'
               done
             '';
 
