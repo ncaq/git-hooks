@@ -564,4 +564,11 @@ next line.`;
     expect(valid).toBe(false);
     expect(msg).toBe("body lines [違反1の行 / 違反2の行] must end with punctuation");
   });
+
+  it("違反行のインラインコードやリンクはマスクせず原典のままメッセージに載せます。", () => {
+    const lines = ["`fn(a, b)`を呼び出す", "[Hello, world](https://example.com/)を参照する"];
+    const [valid, msg] = breakNeedsPunctuation(buildCommit(lines.join("\n")), "always");
+    expect(valid).toBe(false);
+    expect(msg).toBe(`body lines [${lines.join(" / ")}] must end with punctuation`);
+  });
 });

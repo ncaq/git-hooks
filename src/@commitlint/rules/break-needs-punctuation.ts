@@ -1,6 +1,6 @@
 import message from "@commitlint/message";
 import type { SyncRule } from "@commitlint/types";
-import { extractLines } from "./body-punctuation/extract-markdown";
+import { extractLines, formatLines } from "./body-punctuation/extract-markdown";
 
 /**
  * 行末として許容する終端正規表現。
@@ -20,8 +20,9 @@ const defaultTerminator = /(?:[\p{P}`])$/u;
  * 検査対象はmdast上の段落(`paragraph`ノード)に限られる。
  * 空行・リスト項目・コードフェンス内・引用ブロック・見出し(ATX/setext)・水平線・テーブルは、
  * 段落として扱われないため対象外。
- * 段落内の`inlineCode`(バッククオート囲み)やリンク・画像はマスクされ、外側のバッククオートが
- * 行末terminatorとして扱われる。
+ * 段落内の`inlineCode`(バッククオート囲み)やリンク・画像は判定の際にマスクされ、
+ * 外側のバッククオートが行末terminatorとして扱われる。
+ * エラーメッセージには、違反行を原典の表記のまま載せる。
  *
  * `when`は`always`のみをサポートし、それ以外が指定された場合は例外を投げる。
  */
@@ -39,7 +40,7 @@ export const breakNeedsPunctuation: SyncRule<RegExp> = (
     return [true];
   }
 
-  const violations = extractLines(body).filter((line) => !anchoredTerminator.test(line));
+  const violations = extractLines(body).filter((line) => !anchoredTerminator.test(line.masked));
 
   if (violations.length === 0) {
     return [true];
@@ -47,6 +48,6 @@ export const breakNeedsPunctuation: SyncRule<RegExp> = (
 
   return [
     false,
-    message([`body lines [${violations.join(" / ")}]`, "must", "end with punctuation"]),
+    message([`body lines [${formatLines(violations)}]`, "must", "end with punctuation"]),
   ];
 };

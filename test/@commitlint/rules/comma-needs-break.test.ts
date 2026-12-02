@@ -148,4 +148,14 @@ next line.`;
       "body lines [とても長い前置きを書いた後で、続く。 / 別の長い前置きを書いた後で、また続く。] must break the line after a comma",
     );
   });
+
+  it("違反行のインラインコードやリンクはマスクせず原典のままメッセージに載せます。", () => {
+    const lines = [
+      "`fn(a, b)`を呼び出した後で、続きます。",
+      "[Hello, world](https://example.com/)を参照した後で、続きます。",
+    ];
+    const [valid, msg] = commaNeedsBreak(buildCommit(lines.join("\n")), "always");
+    expect(valid).toBe(false);
+    expect(msg).toBe(`body lines [${lines.join(" / ")}] must break the line after a comma`);
+  });
 });
