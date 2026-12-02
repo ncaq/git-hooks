@@ -171,4 +171,14 @@ Third line.`;
       "body lines [1行目です。2行目も。 / 3行目です。4行目も。] must break the line after a period",
     );
   });
+
+  it("違反行のインラインコードやリンクはマスクせず原典のままメッセージに載せます。", () => {
+    const lines = [
+      "`a.b()`を呼び出す。続きます。",
+      "[これはタイトル。です](https://example.com/)を参照。続きます。",
+    ];
+    const [valid, msg] = periodNeedsBreak(buildCommit(lines.join("\n")), "always");
+    expect(valid).toBe(false);
+    expect(msg).toBe(`body lines [${lines.join(" / ")}] must break the line after a period`);
+  });
 });

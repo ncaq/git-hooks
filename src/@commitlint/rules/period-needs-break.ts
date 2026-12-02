@@ -1,6 +1,6 @@
 import message from "@commitlint/message";
 import type { SyncRule } from "@commitlint/types";
-import { extractLines } from "./body-punctuation/extract-markdown";
+import { extractLines, formatLines } from "./body-punctuation/extract-markdown";
 import { hasMidLinePeriod } from "./body-punctuation/mid-line-period";
 
 /**
@@ -18,6 +18,7 @@ import { hasMidLinePeriod } from "./body-punctuation/mid-line-period";
  * 空行・リスト項目・コードフェンス内・引用ブロック・見出し(ATX/setext)・水平線・テーブルは、
  * 段落として扱われないため対象外。
  * 段落内の`inlineCode`(バッククオート囲み)やリンク・画像の中身も判定の対象外となる。
+ * エラーメッセージには、違反行を原典の表記のまま載せる。
  *
  * `when`は`always`のみをサポートし、それ以外が指定された場合は例外を投げる。
  */
@@ -31,7 +32,7 @@ export const periodNeedsBreak: SyncRule = (parsed, when = "always") => {
     return [true];
   }
 
-  const violations = extractLines(body).filter((line) => hasMidLinePeriod(line));
+  const violations = extractLines(body).filter((line) => hasMidLinePeriod(line.masked));
 
   if (violations.length === 0) {
     return [true];
@@ -39,6 +40,6 @@ export const periodNeedsBreak: SyncRule = (parsed, when = "always") => {
 
   return [
     false,
-    message([`body lines [${violations.join(" / ")}]`, "must", "break the line after a period"]),
+    message([`body lines [${formatLines(violations)}]`, "must", "break the line after a period"]),
   ];
 };
