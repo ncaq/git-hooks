@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCommit } from "./build-commit";
+import { buildCommit, parseCommit } from "./build-commit";
 import { commaNeedsBreak } from "#commitlint-rules/comma-needs-break";
 
 describe("commaNeedsBreak", () => {
@@ -157,5 +157,21 @@ next line.`;
     const [valid, msg] = commaNeedsBreak(buildCommit(lines.join("\n")), "always");
     expect(valid).toBe(false);
     expect(msg).toBe(`body lines [${lines.join(" / ")}] must break the line after a comma`);
+  });
+
+  it("同じ文字列の違反行をコミットメッセージ全体での行番号で区別します。", () => {
+    const line = "とても長い前置きを書いた後で、続く。";
+    const message = `feat: x
+
+${line}
+この行は違反しません。
+
+${line}
+`;
+    const [valid, msg] = commaNeedsBreak(parseCommit(message), "always");
+    expect(valid).toBe(false);
+    expect(msg).toBe(
+      `body lines [line 3: ${line} / line 6: ${line}] must break the line after a comma`,
+    );
   });
 });

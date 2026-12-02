@@ -16,7 +16,7 @@ import { hasMidLineComma } from "./body-punctuation/mid-line-comma";
  * 空行・リスト項目・コードフェンス内・引用ブロック・見出し(ATX/setext)・水平線・テーブルは、
  * 段落として扱われないため対象外。
  * 段落内の`inlineCode`(バッククオート囲み)やリンク・画像の中身も判定の対象外となる。
- * エラーメッセージには、違反行を原典の表記のまま載せる。
+ * エラーメッセージには、違反行を原典の表記のまま、コミットメッセージ全体での行番号を添えて載せる。
  *
  * `when`は`always`のみをサポートし、それ以外が指定された場合は例外を投げる。
  */
@@ -25,12 +25,7 @@ export const commaNeedsBreak: SyncRule = (parsed, when = "always") => {
     throw new Error(`body-comma-needs-break only supports when=always, but got when=${when}`);
   }
 
-  const body = parsed.body;
-  if (body == null || body === "") {
-    return [true];
-  }
-
-  const violations = extractLines(body).filter((line) => hasMidLineComma(line.masked));
+  const violations = extractLines(parsed).filter((line) => hasMidLineComma(line.masked));
 
   if (violations.length === 0) {
     return [true];

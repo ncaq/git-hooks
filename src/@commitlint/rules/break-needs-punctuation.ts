@@ -22,7 +22,7 @@ const defaultTerminator = /(?:[\p{P}`])$/u;
  * 段落として扱われないため対象外。
  * 段落内の`inlineCode`(バッククオート囲み)やリンク・画像は判定の際にマスクされ、
  * 外側のバッククオートが行末terminatorとして扱われる。
- * エラーメッセージには、違反行を原典の表記のまま載せる。
+ * エラーメッセージには、違反行を原典の表記のまま、コミットメッセージ全体での行番号を添えて載せる。
  *
  * `when`は`always`のみをサポートし、それ以外が指定された場合は例外を投げる。
  */
@@ -35,12 +35,7 @@ export const breakNeedsPunctuation: SyncRule<RegExp> = (
     throw new Error(`body-break-needs-punctuation only supports when=always, but got when=${when}`);
   }
 
-  const body = parsed.body;
-  if (body == null || body === "") {
-    return [true];
-  }
-
-  const violations = extractLines(body).filter((line) => !anchoredTerminator.test(line.masked));
+  const violations = extractLines(parsed).filter((line) => !anchoredTerminator.test(line.masked));
 
   if (violations.length === 0) {
     return [true];

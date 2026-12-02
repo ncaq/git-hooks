@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCommit } from "./build-commit";
+import { buildCommit, parseCommit } from "./build-commit";
 import { breakNeedsPunctuation } from "#commitlint-rules/break-needs-punctuation";
 
 describe("breakNeedsPunctuation", () => {
@@ -570,5 +570,19 @@ next line.`;
     const [valid, msg] = breakNeedsPunctuation(buildCommit(lines.join("\n")), "always");
     expect(valid).toBe(false);
     expect(msg).toBe(`body lines [${lines.join(" / ")}] must end with punctuation`);
+  });
+
+  it("同じ文字列の違反行をコミットメッセージ全体での行番号で区別します。", () => {
+    const line = "句読点なしの一行";
+    const message = `feat: x
+
+${line}
+この行は違反しません。
+
+${line}
+`;
+    const [valid, msg] = breakNeedsPunctuation(parseCommit(message), "always");
+    expect(valid).toBe(false);
+    expect(msg).toBe(`body lines [line 3: ${line} / line 6: ${line}] must end with punctuation`);
   });
 });
