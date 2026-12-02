@@ -101,21 +101,26 @@ const parseDefaultBranchFromLsRemote = (
   );
 
 /**
- * `refs/remotes/origin/HEAD`がローカルに設定されているかを終了コードで判定する。
- * `spawner.string`は終了コードを検査しないため、この事前チェックを別建てで行う。
+ * ローカルに保持された`refs/remotes/origin/HEAD`が指すデフォルトブランチを取得する。
+ * 設定されていない場合は`None`を返す。
+ *
+ * `--quiet`を付けた`git symbolic-ref`は、参照が設定されていなければ何も出力せずに非0で終了する。
+ * `spawner.string`は終了コードを検査しないので、出力が空かどうかで設定の有無を判定する。
+ * 存在の確認と値の取得のために`git`を2回起動することを避けている。
  * stderrへ書かれる致命的メッセージは表示しないよう捨てる。
  */
-const localOriginHeadExists: Effect.Effect<
-  boolean,
+const localDefaultBranch: Effect.Effect<
+  Option.Option<string>,
   GitCommandFailure,
   ChildProcessSpawner.ChildProcessSpawner
 > = Effect.suspend(() => {
-  const args = ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"] as const;
+  const args = ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"] as const;
   return ChildProcessSpawner.ChildProcessSpawner.use((spawner) =>
-    spawner.exitCode(git(args, { stderr: "ignore" })),
+    spawner.string(git(args, { stderr: "ignore" })),
   ).pipe(
     Effect.mapError(toGitCommandFailure(args)),
-    Effect.map((code) => code === ChildProcessSpawner.ExitCode(0)),
+    Effect.map((out) => out.trim().replace(/^origin\//, "")),
+    Effect.map(Option.liftPredicate((branch) => 0 < branch.length)),
   );
 });
 
@@ -129,10 +134,9 @@ const detectDefaultBranch: Effect.Effect<
   GitCommandFailure | LsRemoteParseFailure,
   ChildProcessSpawner.ChildProcessSpawner
 > = Effect.gen(function* () {
-  const exists = yield* localOriginHeadExists;
-  if (exists) {
-    const local = yield* gitText("symbolic-ref", "--short", "refs/remotes/origin/HEAD");
-    return local.trim().replace(/^origin\//, "");
+  const local = yield* localDefaultBranch;
+  if (Option.isSome(local)) {
+    return local.value;
   }
   const lsRemote = yield* gitText("ls-remote", "--symref", "origin", "HEAD");
   return yield* parseDefaultBranchFromLsRemote(lsRemote);
