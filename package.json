@@ -38,7 +38,7 @@
     "@types/mdast": "4.0.4",
     "@types/node": "22.20.8",
     "conventional-commits-parser": "7.1.5",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "eslint-import-resolver-typescript": "4.4.6",
     "eslint-plugin-import-x": "4.19.1",
